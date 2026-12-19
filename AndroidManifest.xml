@@ -1,55 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <!--
      SPDX-FileCopyrightText: 2025 kenway214
      SPDX-License-Identifier: Apache-2.0
 -->
-
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="com.android.gamebar"
-    android:versionCode="1"
-    android:versionName="1.0"
-    android:sharedUserId="android.uid.system">
+    package="com.android.gamebar">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.GET_TASKS" />
-    <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER" />
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
-    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
-    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.SYSTEM_APPLICATION_OVERLAY" />
-    <uses-permission android:name="android.permission.MANAGE_GAME_MODE" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-    <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
-    <uses-permission android:name="android.permission.ACCESS_FPS_COUNTER" />
-    <uses-permission android:name="android.permission.VIBRATE"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
-    <uses-sdk
-        android:minSdkVersion="33"
-        android:targetSdkVersion="35"/>
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+    </queries>
 
     <application
+        android:name=".GameBarApplication"
+        android:allowBackup="true"
         android:label="@string/app_title"
         android:icon="@mipmap/ic_gamebar_launcher"
-        android:persistent="true"
-        android:defaultToDeviceProtectedStorage="true"
-        android:directBootAware="true"
-        android:theme="@style/Theme.SubSettingsBase.Expressive">
+        android:roundIcon="@mipmap/ic_gamebar_launcher_round"
+        android:theme="@style/Theme.GameBar">
 
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            tools:replace="android:authorities"/>
-
-    	<!-- TileHandler activity -->
+        <!-- TileHandler activity -->
         <activity
             android:name=".utils.TileHandlerActivity"
             android:exported="true"
@@ -60,26 +41,17 @@
             </intent-filter>
         </activity>
 
-        <!-- GameBar Overlay -->
+        <!-- GameBar Settings -->
         <activity
             android:name=".GameBarSettingsActivity"
             android:label="@string/app_title"
             android:icon="@mipmap/ic_gamebar_launcher"
-            android:theme="@style/Theme.SubSettingsBase.Expressive"
+            android:theme="@style/Theme.GameBar"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="com.android.settings.action.IA_SETTINGS" />
-            </intent-filter>
-            <meta-data
-                android:name="com.android.settings.category"
-                android:value="com.android.settings.category.ia.system" />
-            <meta-data
-                android:name="com.android.settings.icon"
-                android:resource="@drawable/ic_gamebar" />    
         </activity>
 
         <!-- GameBar Overlay Tile Service -->
@@ -100,61 +72,78 @@
         <!-- GameBar Overlay Monitor Service -->
         <service
             android:name=".GameBarMonitorService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Displays real-time performance overlay and monitors foreground apps." />
+        </service>
 
         <!-- Per-App Logging Service -->
         <service
             android:name=".PerAppLogService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Records per-app performance telemetry logs." />
+        </service>
 
         <!-- GameBar BootReceiver -->
         <receiver
             android:name=".GameBarBootReceiver"
             android:exported="true"
-            android:enabled="true"
-            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            android:enabled="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <category android:name="android.intent.category.DEFAULT" />
-             </intent-filter>
+            </intent-filter>
         </receiver>
 
         <activity
-        android:name=".GameBarPerAppConfigActivity"
-        android:exported="false"
-        android:theme="@style/Theme.SubSettingsBase.Expressive" />
+            android:name=".GameBarPerAppConfigActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GameBar" />
 
-    <activity
-        android:name=".GameBarLogActivity"
-        android:exported="false"
-        android:theme="@style/Theme.SubSettingsBase.Expressive" />
+        <activity
+            android:name=".GameBarLogActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GameBar" />
 
-    <activity
-        android:name=".PerAppLogViewActivity"
-        android:exported="false"
-        android:theme="@style/Theme.SubSettingsBase.Expressive" />
+        <activity
+            android:name=".PerAppLogViewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GameBar" />
 
-    <activity
-        android:name=".LogAnalyticsActivity"
-        android:exported="false"
-        android:theme="@style/Theme.SubSettingsBase.Expressive" />
+        <activity
+            android:name=".LogAnalyticsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GameBar" />
 
-    <activity
-        android:name=".GameBarFontSelectorActivity"
-        android:exported="false"
-        android:theme="@style/Theme.SubSettingsBase.Expressive" />
+        <activity
+            android:name=".GameBarFontSelectorActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GameBar" />
 
-<!-- FileProvider for sharing log files -->
-    <provider
-        android:name="androidx.core.content.FileProvider"
-        android:authorities="${applicationId}.fileprovider"
-        android:exported="false"
-        android:grantUriPermissions="true">
-        <meta-data
-            android:name="android.support.FILE_PROVIDER_PATHS"
-            android:resource="@xml/file_provider_paths" />
-    </provider>
+        <!-- Shizuku Provider -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- FileProvider for sharing log files -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_provider_paths" />
+        </provider>
 
     </application>
 </manifest>

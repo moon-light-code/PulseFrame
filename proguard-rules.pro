@@ -1,0 +1,3 @@
+-keep class com.android.gamebar.ShizukuTelemetryService { *; }
+-keep class com.android.gamebar.IShizukuTelemetryService** { *; }
+-keep class rikka.shizuku.** { *; }
