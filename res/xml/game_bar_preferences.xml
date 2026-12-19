@@ -10,7 +10,7 @@
 
     <com.android.settingslib.widget.MainSwitchPreference
         android:key="game_bar_enable"
-        android:title="Enable GameBar Overlay"
+        android:title="Enable PulseFrame Overlay"
         android:defaultValue="false" />
 
     <PreferenceCategory
@@ -276,7 +276,7 @@
         <SwitchPreferenceCompat
             android:key="game_bar_longpress_enable"
             android:title="Enable Long Press"
-            android:summary="Long-press overlay to access GameBar settings"
+            android:summary="Long-press overlay to access PulseFrame settings"
             android:defaultValue="true" />
 
         <ListPreference
@@ -291,18 +291,18 @@
 
     <com.android.gamebar.ExpandablePreferenceCategory
         android:key="category_per_app"
-        android:title="Per-App GameBar">
+        android:title="Per-App Overlay">
 
         <SwitchPreferenceCompat
             android:key="game_bar_auto_enable"
-            android:title="Auto-Enable GameBar for Selected Apps"
-            android:summary="If turned on, selected apps will auto-enable GameBar even if the main switch is off"
+            android:title="Auto-Enable PulseFrame for Selected Apps"
+            android:summary="If turned on, selected apps will auto-enable PulseFrame even if the main switch is off"
             android:defaultValue="false" />
 
         <Preference
             android:key="game_bar_per_app_config"
             android:title="Configure Apps"
-            android:summary="Choose which apps will auto-enable GameBar" />
+            android:summary="Choose which apps will auto-enable PulseFrame" />
     </com.android.gamebar.ExpandablePreferenceCategory>
 
 </PreferenceScreen>
