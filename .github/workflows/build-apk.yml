@@ -1,11 +1,15 @@
-name: Build PulseFrame APK
+name: Build & Release PulseFrame APK
 
 on:
   push:
     branches: [ "main", "16" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main", "16" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -42,3 +46,22 @@ jobs:
           name: PulseFrame-release-apk
           path: build/outputs/apk/release/*.apk
           retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" == "main" || "$TAG" == "16" ]]; then
+            TAG="v1.0.0"
+          fi
+          ls -la build/outputs/apk/debug/ build/outputs/apk/release/
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/outputs/apk/debug/*.apk build/outputs/apk/release/*.apk --clobber
+          else
+            gh release create "$TAG" build/outputs/apk/debug/*.apk build/outputs/apk/release/*.apk \
+              --target "${GITHUB_SHA}" \
+              --title "PulseFrame $TAG" \
+              --notes "PulseFrame $TAG — Real-time Android performance HUD & telemetry overlay with Shizuku integration. Download \`PulseFrame-release.apk\` or \`PulseFrame-debug.apk\` below and install directly on Android 10+."
+          fi
