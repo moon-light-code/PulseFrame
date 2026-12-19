@@ -1,6 +1,11 @@
 plugins {
     id 'com.android.application' version '8.7.3'
     id 'org.jetbrains.kotlin.android' version '2.0.21'
+    id 'base'
+}
+
+base {
+    archivesName = "PulseFrame"
 }
 
 android {
@@ -8,11 +13,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.android.gamebar"
+        applicationId "com.pulseframe.overlay"
         minSdk 29
         targetSdk 34
         versionCode 1
-        versionName "1.0-shizuku"
+        versionName "1.0.0"
     }
 
     sourceSets {
