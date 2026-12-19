@@ -3,100 +3,76 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-
 package com.android.gamebar
 
-import java.io.BufferedReader
-import java.io.FileReader
-import java.io.IOException
-
+import android.app.ActivityManager
+import android.content.Context
+import com.android.gamebar.utils.SysfsDetector
 import java.util.Locale
 
 object GameBarMemInfo {
 
     fun getRamUsage(): String {
-        var memTotal = 0L
-        var memAvailable = 0L
-
-        try {
-            BufferedReader(FileReader(GameBarConfig.procMeminfoPath)).use { br ->
-                var line: String?
-                while (br.readLine().also { line = it } != null) {
-                    line?.let {
-                        when {
-                            it.startsWith("MemTotal:") -> memTotal = parseMemValue(it)
-                            it.startsWith("MemAvailable:") -> memAvailable = parseMemValue(it)
-                        }
-                        if (memTotal > 0 && memAvailable > 0) {
-                            return@use
-                        }
-                    }
+        val memInfoText = SysfsDetector.readText(GameBarConfig.procMeminfoPath)
+        if (!memInfoText.isNullOrEmpty()) {
+            var memTotal = 0L
+            var memAvailable = 0L
+            for (line in memInfoText.lineSequence()) {
+                when {
+                    line.startsWith("MemTotal:") -> memTotal = parseMemValue(line)
+                    line.startsWith("MemAvailable:") -> memAvailable = parseMemValue(line)
                 }
+                if (memTotal > 0 && memAvailable > 0) break
             }
-        } catch (e: IOException) {
-            return "N/A"
+            if (memTotal > 0) {
+                val usedMb = (memTotal - memAvailable) / 1024L
+                return usedMb.toString()
+            }
         }
 
-        if (memTotal == 0L) {
-            return "N/A"
+        // Universal Android ActivityManager fallback
+        return try {
+            val ctx = GameBarConfig.appContext
+            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val mi = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            val usedMb = (mi.totalMem - mi.availMem) / (1024L * 1024L)
+            usedMb.toString()
+        } catch (_: Throwable) {
+            "N/A"
         }
-
-        val usedKb = memTotal - memAvailable
-        val usedMb = usedKb / 1024
-        return usedMb.toString()
     }
 
     private fun parseMemValue(line: String): Long {
-        val parts = line.split("\\s+".toRegex())
-        if (parts.size < 3) {
-            return 0L
-        }
-        return try {
-            parts[1].toLong()
-        } catch (e: NumberFormatException) {
-            0L
-        }
+        val parts = line.split(Regex("\\s+"))
+        return if (parts.size >= 2) parts[1].toLongOrNull() ?: 0L else 0L
     }
 
     fun getRamSpeed(): String {
-        try {
-            BufferedReader(FileReader(GameBarConfig.ramFreqPath)).use { br ->
-                val line = br.readLine()
-                if (!line.isNullOrEmpty()) {
-                    try {
-                        val khz = line.trim().toInt()
-                        val mhz = khz / 1000f
-                        return if (mhz >= 1000) {
-                            String.format("%.3f GHz", mhz / 1000f)
-                        } else {
-                            String.format("%.0f MHz", mhz)
-                        }
-                    } catch (ignored: NumberFormatException) {
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            // ignore
+        val path = GameBarConfig.ramFreqPath ?: return "N/A"
+        val raw = SysfsDetector.readText(path)?.lineSequence()?.firstOrNull()?.trim()?.toLongOrNull()
+            ?: return "N/A"
+
+        val mhz = when {
+            raw >= 10_000_000L -> raw / 1_000_000f // Hz -> MHz
+            raw >= 10_000L -> raw / 1_000f         // kHz -> MHz
+            else -> raw.toFloat()                  // already MHz
         }
-        return "N/A"
+        return if (mhz >= 1000f) {
+            String.format(Locale.getDefault(), "%.3f GHz", mhz / 1000f)
+        } else {
+            String.format(Locale.getDefault(), "%.0f MHz", mhz)
+        }
     }
 
     fun getRamTemp(): String {
-        try {
-            BufferedReader(FileReader(GameBarConfig.ramTempPath)).use { br ->
-                val line = br.readLine()
-                if (!line.isNullOrEmpty()) {
-                    try {
-                        val raw = line.trim().toInt()
-                        val celsius = raw / GameBarConfig.ramTempDivider.toFloat()
-                        return String.format("%.1f°C", celsius)
-                    } catch (ignored: NumberFormatException) {
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            // ignore
+        val path = GameBarConfig.ramTempPath ?: return "N/A"
+        val raw = SysfsDetector.readText(path)?.trim()?.toFloatOrNull() ?: return "N/A"
+        val celsius = raw / GameBarConfig.ramTempDivider.toFloat()
+        return if (celsius in 0f..150f) {
+            String.format(Locale.getDefault(), "%.1f°C", celsius)
+        } else {
+            "N/A"
         }
-        return "N/A"
     }
 }

@@ -12,7 +12,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -143,7 +142,10 @@ class GameBarLogFragment : Fragment(), GameDataExport.CaptureStateListener, PerA
             
             if (currentLoggingMode == GameDataExport.LoggingMode.PER_APP) {
                 // Start dedicated PerAppLogService for logging-specific foreground monitoring
-                requireContext().startService(Intent(requireContext(), PerAppLogService::class.java))
+                androidx.core.content.ContextCompat.startForegroundService(
+                    requireContext(),
+                    Intent(requireContext(), PerAppLogService::class.java)
+                )
             }
             
             val message = if (currentLoggingMode == GameDataExport.LoggingMode.GLOBAL) {
@@ -289,7 +291,7 @@ class GameBarLogFragment : Fragment(), GameDataExport.CaptureStateListener, PerA
         logFiles.clear()
         allLogFiles.clear()
         
-        val externalStorageDir = Environment.getExternalStorageDirectory()
+        val externalStorageDir = GameBarLogStorage.getLogDir(requireContext())
         val files = externalStorageDir.listFiles { file ->
             file.name.startsWith("GameBar_log_") && file.name.endsWith(".csv")
         }

@@ -61,7 +61,10 @@ class GameBarTileService : TileService() {
                 // Start monitor service if needed
                 val autoEnabled = prefs.getBoolean("game_bar_auto_enable", false)
                 if (autoEnabled) {
-                    startService(android.content.Intent(this, GameBarMonitorService::class.java))
+                    androidx.core.content.ContextCompat.startForegroundService(
+                        this,
+                        android.content.Intent(this, GameBarMonitorService::class.java)
+                    )
                 }
             } else {
                 // Revert the preference if we don't have permission

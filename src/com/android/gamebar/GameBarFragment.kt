@@ -8,12 +8,15 @@ package com.android.gamebar
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import com.android.gamebar.utils.PartsCustomSeekBarPreference
+import com.android.gamebar.utils.SysfsDetector
 import androidx.preference.SwitchPreferenceCompat
 import com.android.settingslib.widget.MainSwitchPreference
 import com.android.gamebar.R
@@ -23,7 +26,7 @@ import java.util.Locale
 
 import com.android.settingslib.widget.SettingsBasePreferenceFragment
 
-class GameBarFragment : SettingsBasePreferenceFragment() {
+class GameBarFragment : SettingsBasePreferenceFragment(), ShizukuBridge.StatusListener {
 
     private var gameBar: GameBar? = null
     private var masterSwitch: MainSwitchPreference? = null
@@ -57,6 +60,9 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
     private var overlayFormatPref: ListPreference? = null
     private var ramSpeedSwitch: SwitchPreferenceCompat? = null
     private var ramTempSwitch: SwitchPreferenceCompat? = null
+    private var shizukuStatusPref: Preference? = null
+    private var overlayPermPref: Preference? = null
+    private var usagePermPref: Preference? = null
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.game_bar_preferences, rootKey)
@@ -78,6 +84,9 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
         gpuTempSwitch = findPreference("game_bar_gpu_temp_enable")
         ramSpeedSwitch = findPreference("game_bar_ram_speed_enable")
         ramTempSwitch = findPreference("game_bar_ram_temp_enable")
+        shizukuStatusPref = findPreference("shizuku_status")
+        overlayPermPref = findPreference("overlay_permission_status")
+        usagePermPref = findPreference("usage_permission_status")
 
         doubleTapCapturePref = findPreference("game_bar_doubletap_capture")
         singleTapTogglePref = findPreference("game_bar_single_tap_toggle")
@@ -99,6 +108,7 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
         splitModePref = findPreference("game_bar_split_mode")
         overlayFormatPref = findPreference("game_bar_format")
 
+        setupPermissionPreferences()
         setupPerAppConfig()
         setupMasterSwitchListener()
         setupAutoEnableSwitchListener()
@@ -106,6 +116,68 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
         setupGesturePrefListeners()
         setupStylePrefListeners()
         setupExpandableCategories()
+    }
+
+    private fun setupPermissionPreferences() {
+        shizukuStatusPref?.setOnPreferenceClickListener {
+            when (ShizukuBridge.getStatus(requireContext())) {
+                ShizukuBridge.Status.PERMISSION_REQUIRED -> ShizukuBridge.requestPermission()
+                ShizukuBridge.Status.NOT_INSTALLED,
+                ShizukuBridge.Status.NOT_RUNNING -> ShizukuBridge.openShizukuOrDownload(requireContext())
+                ShizukuBridge.Status.CONNECTING -> ShizukuBridge.ensureBound()
+                ShizukuBridge.Status.CONNECTED_SHELL,
+                ShizukuBridge.Status.CONNECTED_ROOT -> {
+                    SysfsDetector.resetDetection()
+                    Toast.makeText(requireContext(), "Shizuku telemetry connected", Toast.LENGTH_SHORT).show()
+                }
+            }
+            updatePermissionSummaries()
+            true
+        }
+
+        overlayPermPref?.setOnPreferenceClickListener {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${requireContext().packageName}")
+            )
+            startActivity(intent)
+            true
+        }
+
+        usagePermPref?.setOnPreferenceClickListener {
+            requestUsageStatsPermission()
+            true
+        }
+    }
+
+    private fun updatePermissionSummaries() {
+        val ctx = context ?: return
+        val status = ShizukuBridge.getStatus(ctx)
+        shizukuStatusPref?.summary = when (status) {
+            ShizukuBridge.Status.CONNECTED_ROOT -> getString(R.string.shizuku_connected_root)
+            ShizukuBridge.Status.CONNECTED_SHELL -> getString(R.string.shizuku_connected_shell)
+            ShizukuBridge.Status.CONNECTING -> getString(R.string.shizuku_connecting)
+            ShizukuBridge.Status.PERMISSION_REQUIRED -> getString(R.string.shizuku_permission_required)
+            ShizukuBridge.Status.NOT_RUNNING -> getString(R.string.shizuku_not_running)
+            ShizukuBridge.Status.NOT_INSTALLED -> getString(R.string.shizuku_not_installed)
+        }
+        overlayPermPref?.summary = if (Settings.canDrawOverlays(ctx)) {
+            getString(R.string.overlay_perm_granted)
+        } else {
+            getString(R.string.overlay_perm_missing)
+        }
+        usagePermPref?.summary = if (hasUsageStatsPermission(ctx)) {
+            getString(R.string.usage_perm_granted)
+        } else {
+            getString(R.string.usage_perm_missing)
+        }
+    }
+
+    override fun onShizukuStatusChanged(status: ShizukuBridge.Status) {
+        if (status == ShizukuBridge.Status.CONNECTED_SHELL || status == ShizukuBridge.Status.CONNECTED_ROOT) {
+            SysfsDetector.resetDetection()
+        }
+        updatePermissionSummaries()
     }
     
     private fun setupExpandableCategories() {
@@ -152,10 +224,15 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
                     gameBar?.hide()
                     gameBar?.applyPreferences()
                     gameBar?.show()
-                    requireContext().startService(Intent(requireContext(), GameBarMonitorService::class.java))
+                    ContextCompat.startForegroundService(requireContext(), Intent(requireContext(), GameBarMonitorService::class.java))
                     true
                 } else {
                     Toast.makeText(requireContext(), R.string.overlay_permission_required, Toast.LENGTH_SHORT).show()
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${requireContext().packageName}")
+                    )
+                    startActivity(intent)
                     false
                 }
             } else {
@@ -179,7 +256,7 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
         autoEnableSwitch?.setOnPreferenceChangeListener { _, newValue ->
             val autoEnabled = newValue as Boolean
             if (autoEnabled) {
-                requireContext().startService(Intent(requireContext(), GameBarMonitorService::class.java))
+                ContextCompat.startForegroundService(requireContext(), Intent(requireContext(), GameBarMonitorService::class.java))
             } else {
                 if (masterSwitch?.isChecked != true) {
                     requireContext().stopService(Intent(requireContext(), GameBarMonitorService::class.java))
@@ -344,16 +421,21 @@ class GameBarFragment : SettingsBasePreferenceFragment() {
 
     override fun onResume() {
         super.onResume()
-        if (!hasUsageStatsPermission(requireContext())) {
-            requestUsageStatsPermission()
-        }
+        ShizukuBridge.addStatusListener(this)
+        ShizukuBridge.ensureBound()
+        updatePermissionSummaries()
         requireContext().let { context ->
             if ((masterSwitch?.isChecked == true) || (autoEnableSwitch?.isChecked == true)) {
-                context.startService(Intent(context, GameBarMonitorService::class.java))
+                ContextCompat.startForegroundService(context, Intent(context, GameBarMonitorService::class.java))
             } else {
                 context.stopService(Intent(context, GameBarMonitorService::class.java))
             }
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        ShizukuBridge.removeStatusListener(this)
     }
 
     private fun hasUsageStatsPermission(context: Context): Boolean {

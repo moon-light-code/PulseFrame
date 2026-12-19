@@ -387,7 +387,7 @@ class PerAppLogViewFragment : Fragment() {
                     // Save to external storage
                     val timeStamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
                     val fileName = "GameBar_Stats_${appName}_$timeStamp.png"
-                    val file = File(android.os.Environment.getExternalStorageDirectory(), fileName)
+                    val file = File(GameBarLogStorage.getLogDir(requireContext()), fileName)
                     
                     val fos = java.io.FileOutputStream(file)
                     bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos)

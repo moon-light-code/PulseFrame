@@ -8,7 +8,6 @@ package com.android.gamebar
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -136,7 +135,7 @@ class PerAppLogManager private constructor() {
             Log.w(TAG, "Cannot start logging for $packageName - GameBar overlay is OFF")
             handler.post {
                 try {
-                    val context = android.app.ActivityThread.currentApplication()
+                    val context: Context? = GameBarApplication.appContext
                     context?.let {
                         val pm = it.packageManager
                         try {
@@ -168,7 +167,7 @@ class PerAppLogManager private constructor() {
         // Show toast notification
         handler.post {
             try {
-                val context = android.app.ActivityThread.currentApplication()
+                val context: Context? = GameBarApplication.appContext
                 context?.let {
                     val pm = it.packageManager
                     try {
@@ -195,7 +194,7 @@ class PerAppLogManager private constructor() {
             // Show toast notification
             handler.post {
                 try {
-                    val context = android.app.ActivityThread.currentApplication()
+                    val context: Context? = GameBarApplication.appContext
                     context?.let {
                         val pm = it.packageManager
                         try {
@@ -272,7 +271,7 @@ class PerAppLogManager private constructor() {
 
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
         val fileName = "${packageName}_GameBar_log_$timeStamp.csv"
-        val outFile = File(Environment.getExternalStorageDirectory(), fileName)
+        val outFile = File(GameBarLogStorage.getLogDir(), fileName)
 
         var bw: BufferedWriter? = null
         try {
@@ -297,7 +296,7 @@ class PerAppLogManager private constructor() {
     }
 
     fun getPerAppLogFiles(packageName: String): List<File> {
-        val externalStorageDir = Environment.getExternalStorageDirectory()
+        val externalStorageDir = GameBarLogStorage.getLogDir()
         val files = externalStorageDir.listFiles { file ->
             file.name.startsWith("${packageName}_GameBar_log_") && file.name.endsWith(".csv")
         }
@@ -305,7 +304,7 @@ class PerAppLogManager private constructor() {
     }
 
     fun getAllPerAppLogFiles(): Map<String, List<File>> {
-        val externalStorageDir = Environment.getExternalStorageDirectory()
+        val externalStorageDir = GameBarLogStorage.getLogDir()
         val files = externalStorageDir.listFiles { file ->
             file.name.contains("_GameBar_log_") && 
             file.name.endsWith(".csv") && 
@@ -340,7 +339,7 @@ class PerAppLogManager private constructor() {
         if (!isGameBarShowing) {
             handler.post {
                 try {
-                    val context = android.app.ActivityThread.currentApplication()
+                    val context: Context? = GameBarApplication.appContext
                     context?.let {
                         android.widget.Toast.makeText(it, 
                             "Cannot start logging - GameBar overlay is OFF", 
@@ -363,7 +362,7 @@ class PerAppLogManager private constructor() {
         // Show toast notification
         handler.post {
             try {
-                val context = android.app.ActivityThread.currentApplication()
+                val context: Context? = GameBarApplication.appContext
                 context?.let {
                     val pm = it.packageManager
                     try {
