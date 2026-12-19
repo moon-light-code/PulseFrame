@@ -3,14 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-
 package com.android.gamebar
 
-import java.io.BufferedReader
-import java.io.FileReader
-import java.io.IOException
-import java.io.File
-import java.util.*
+import com.android.gamebar.utils.SysfsDetector
+import java.util.Locale
 
 object GameBarCpuInfo {
 
@@ -18,69 +14,67 @@ object GameBarCpuInfo {
     private var prevTotal = -1L
 
     fun getCpuUsage(): String {
-        val line = readLine(GameBarConfig.procStatPath)
-        if (line == null || !line.startsWith("cpu ")) return "N/A"
-        val parts = line.split("\\s+".toRegex())
-        if (parts.size < 8) return "N/A"
+        val line = SysfsDetector.readText(GameBarConfig.procStatPath)?.lineSequence()?.firstOrNull()
+        if (line != null && line.startsWith("cpu ")) {
+            val parts = line.split(Regex("\\s+"))
+            if (parts.size >= 8) {
+                try {
+                    val user = parts[1].toLong()
+                    val nice = parts[2].toLong()
+                    val system = parts[3].toLong()
+                    val idle = parts[4].toLong()
+                    val iowait = parts[5].toLong()
+                    val irq = parts[6].toLong()
+                    val softirq = parts[7].toLong()
+                    val steal = if (parts.size > 8) parts[8].toLong() else 0L
 
-        return try {
-            val user = parts[1].toLong()
-            val nice = parts[2].toLong()
-            val system = parts[3].toLong()
-            val idle = parts[4].toLong()
-            val iowait = parts[5].toLong()
-            val irq = parts[6].toLong()
-            val softirq = parts[7].toLong()
-            val steal = if (parts.size > 8) parts[8].toLong() else 0L
-
-            val total = user + nice + system + idle + iowait + irq + softirq + steal
-
-            if (prevTotal != -1L && total != prevTotal) {
-                val diffTotal = total - prevTotal
-                val diffIdle = idle - prevIdle
-                val usage = 100 * (diffTotal - diffIdle) / diffTotal
-                prevTotal = total
-                prevIdle = idle
-                usage.toString()
-            } else {
-                prevTotal = total
-                prevIdle = idle
-                "N/A"
+                    val total = user + nice + system + idle + iowait + irq + softirq + steal
+                    if (prevTotal != -1L && total != prevTotal) {
+                        val diffTotal = total - prevTotal
+                        val diffIdle = idle - prevIdle
+                        val usage = 100 * (diffTotal - diffIdle) / diffTotal
+                        prevTotal = total
+                        prevIdle = idle
+                        return usage.toString()
+                    } else {
+                        prevTotal = total
+                        prevIdle = idle
+                    }
+                } catch (_: NumberFormatException) {
+                }
             }
-        } catch (e: NumberFormatException) {
-            "N/A"
         }
+
+        // Shizuku fallback (uses `top -b -n 1` / `dumpsys cpuinfo` when /proc/stat is SELinux-blocked)
+        if (ShizukuBridge.isConnected()) {
+            val pct = ShizukuBridge.getCpuUsagePercent()
+            if (pct >= 0f) {
+                return pct.toInt().toString()
+            }
+        }
+        return "N/A"
     }
 
     fun getCpuFrequencies(): List<String> {
         val result = mutableListOf<String>()
-        val basePath = GameBarConfig.cpuBasePath
-        if (basePath == null) {
-            return result
-        }
+        val basePath = GameBarConfig.cpuBasePath ?: return result
 
-        val cpuDir = File(basePath)
-        val files = cpuDir.listFiles { _, name -> name.matches(Regex("cpu\\d+")) }
-        if (files.isNullOrEmpty()) {
-            return result
-        }
+        val cpuFolders = SysfsDetector.listDir(basePath)
+            .filter { it.matches(Regex("cpu\\d+")) }
+            .sortedBy { it.removePrefix("cpu").toIntOrNull() ?: Int.MAX_VALUE }
 
-        val cpuFolders = files.toMutableList()
-        cpuFolders.sortBy { extractCpuNumber(it) }
-
-        for (cpu in cpuFolders) {
-            val freqPath = "${cpu.absolutePath}/cpufreq/scaling_cur_freq"
-            val freqStr = readLine(freqPath)
+        for (cpuName in cpuFolders) {
+            val freqStr = SysfsDetector.readText("$basePath/$cpuName/cpufreq/scaling_cur_freq")
+                ?: SysfsDetector.readText("$basePath/$cpuName/cpufreq/cpuinfo_cur_freq")
             if (!freqStr.isNullOrEmpty()) {
-                try {
-                    val khz = freqStr.trim().toInt()
-                    val mhz = khz / 1000
-                    result.add("${cpu.name}: $mhz MHz")
-                } catch (e: NumberFormatException) {
-                    result.add("${cpu.name}: N/A")
+                val khz = freqStr.trim().toIntOrNull()
+                if (khz != null) {
+                    result.add("$cpuName: ${khz / 1000} MHz")
+                } else {
+                    result.add("$cpuName: N/A")
                 }
             } else {
-                result.add("${cpu.name}: offline or frequency not available")
+                result.add("$cpuName: offline")
             }
         }
         return result
@@ -88,38 +82,22 @@ object GameBarCpuInfo {
 
     fun getCpuTemp(): String {
         val (path, divider) = GameBarConfig.getCpuTempConfig()
-        if (path == null) return "N/A"
-        
-        val line = readLine(path) ?: return "N/A"
-        val cleanLine = line.trim()
-        return try {
-            val raw = cleanLine.toFloat()
-            val celsius = raw / divider.toFloat()
-            // Sanity check: CPU temp should be between 0 and 150°C
-            if (celsius > 0f && celsius < 150f) {
-                String.format(Locale.getDefault(), "%.1f", celsius)
-            } else {
-                "N/A"
+        if (path != null) {
+            val line = SysfsDetector.readText(path)
+            val raw = line?.trim()?.toFloatOrNull()
+            if (raw != null) {
+                val celsius = raw / divider.toFloat()
+                if (celsius > 0f && celsius < 150f) {
+                    return String.format(Locale.getDefault(), "%.1f", celsius)
+                }
             }
-        } catch (e: NumberFormatException) {
-            "N/A"
         }
-    }
-
-    private fun extractCpuNumber(cpuFolder: File): Int {
-        val name = cpuFolder.name.replace("cpu", "")
-        return try {
-            name.toInt()
-        } catch (e: NumberFormatException) {
-            -1
+        if (ShizukuBridge.isConnected()) {
+            // 0 = PowerManager / ThermalService TYPE_CPU, 3 = TYPE_SKIN fallback
+            return ShizukuBridge.readThermalServiceTemp(0)
+                ?: ShizukuBridge.readThermalServiceTemp(3)
+                ?: "N/A"
         }
-    }
-
-    private fun readLine(path: String): String? {
-        return try {
-            BufferedReader(FileReader(path)).use { it.readLine() }
-        } catch (e: IOException) {
-            null
-        }
+        return "N/A"
     }
 }

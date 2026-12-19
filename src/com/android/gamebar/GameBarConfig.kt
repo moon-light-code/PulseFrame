@@ -10,86 +10,59 @@ import com.android.gamebar.utils.SysfsDetector
 
 /**
  * Centralized configuration for GameBar hardware paths and conversion factors.
- * All values are loaded from resources to support device-specific overlays.
+ * Uses multi-SoC auto-detection + Shizuku privileged reads, with config.xml fallbacks.
  */
 object GameBarConfig {
-    
-    private lateinit var context: Context
 
-    // Cache for detected paths
-    private val detectedPaths = mutableMapOf<String, String?>()
-
-    // cache for detected dividers
-    private val detectedDividers = mutableMapOf<String, Int>()
+    lateinit var appContext: Context
+        private set
 
     fun init(ctx: Context) {
-        context = ctx.applicationContext
+        appContext = ctx.applicationContext
     }
-    
-    // FPS paths
+
     val fpsSysfsPath: String?
         get() = SysfsDetector.getFpsPath()
-    
-    // Battery configuration
+
     val batteryTempPath: String?
         get() = SysfsDetector.getBatteryTempInfo().first
     val batteryTempDivider: Int
         get() = SysfsDetector.getBatteryTempInfo().second
 
-    fun getBatteryTempConfig(): Pair<String?, Int> {
-        return SysfsDetector.getBatteryTempInfo()
-    }
+    fun getBatteryTempConfig(): Pair<String?, Int> = SysfsDetector.getBatteryTempInfo()
 
-    
-    // CPU configuration - now dynamic
     val cpuBasePath: String?
         get() = SysfsDetector.getCpuBasePath()
-    
+
     val cpuTempPath: String?
         get() = SysfsDetector.getCpuTempInfo().first
     val cpuTempDivider: Int
         get() = SysfsDetector.getCpuTempInfo().second
 
-    fun getCpuTempConfig(): Pair<String?, Int> {
-        return SysfsDetector.getCpuTempInfo()
-    }
-    
-    // GPU configuration
-    val gpuUsagePath: String
-        get() = context.getString(R.string.config_gpu_usage_path)
-    val gpuClockPath: String
-        get() = context.getString(R.string.config_gpu_clock_path)
-    val gpuTempPath: String
-        get() = context.getString(R.string.config_gpu_temp_path)
+    fun getCpuTempConfig(): Pair<String?, Int> = SysfsDetector.getCpuTempInfo()
+
+    val gpuUsagePath: String?
+        get() = if (::appContext.isInitialized) SysfsDetector.getGpuUsagePath(appContext) else null
+    val gpuClockPath: String?
+        get() = if (::appContext.isInitialized) SysfsDetector.getGpuClockPath(appContext) else null
+    val gpuTempPath: String?
+        get() = if (::appContext.isInitialized) SysfsDetector.getGpuTempInfo(appContext).first else null
     val gpuTempDivider: Int
-        get() = context.resources.getInteger(R.integer.config_gpu_temp_divider)
+        get() = if (::appContext.isInitialized) SysfsDetector.getGpuTempInfo(appContext).second else 1000
     val gpuClockDivider: Int
-        get() = context.resources.getInteger(R.integer.config_gpu_clock_divider)
-    
-    // RAM configuration
-    val ramFreqPath: String
-        get() = context.getString(R.string.config_ram_freq_path)
-    val ramTempPath: String
-        get() = context.getString(R.string.config_ram_temp_path)
+        get() = if (::appContext.isInitialized) appContext.resources.getInteger(R.integer.config_gpu_clock_divider) else 1000000
+
+    val ramFreqPath: String?
+        get() = if (::appContext.isInitialized) SysfsDetector.getRamFreqPath(appContext) else null
+    val ramTempPath: String?
+        get() = if (::appContext.isInitialized) SysfsDetector.getRamTempInfo(appContext).first else null
     val ramTempDivider: Int
-        get() = context.resources.getInteger(R.integer.config_ram_temp_divider)
-    
-    // Proc filesystem paths
+        get() = if (::appContext.isInitialized) SysfsDetector.getRamTempInfo(appContext).second else 1000
+
     val procStatPath: String
-        get() = context.getString(R.string.config_proc_stat_path)
+        get() = if (::appContext.isInitialized) appContext.getString(R.string.config_proc_stat_path) else "/proc/stat"
     val procMeminfoPath: String
-        get() = context.getString(R.string.config_proc_meminfo_path)
+        get() = if (::appContext.isInitialized) appContext.getString(R.string.config_proc_meminfo_path) else "/proc/meminfo"
 
-
-    /**
-     * Utility function to check if all essential components are available
-     */
-    fun isSystemSupported(): Boolean {
-        return listOf(
-            SysfsDetector.getBatteryTempPath(),
-            SysfsDetector.getFpsPath(),
-            SysfsDetector.getCpuTempPath()
-        ).any { it != null }
-    }
-
+    fun isSystemSupported(): Boolean = true
 }

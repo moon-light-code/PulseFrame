@@ -3,101 +3,101 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-
 package com.android.gamebar
 
 import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
+import android.os.Process
 import android.util.Log
-import java.lang.reflect.Method
 
 object ForegroundAppDetector {
 
     private const val TAG = "ForegroundAppDetector"
     private var lastKnownPackage = "Unknown"
     private var lastUpdateTime = 0L
-    private const val CACHE_TIMEOUT = 500L // Reduce cache timeout
-    
-    // Simple reflection caching
-    private var reflectionSetupFailed = false
+    private const val CACHE_TIMEOUT = 500L
 
     fun getForegroundPackageName(context: Context): String {
-        // Use cached result if still valid
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastUpdateTime < CACHE_TIMEOUT && lastKnownPackage != "Unknown") {
             return lastKnownPackage
         }
 
-        val pkg = tryGetRunningTasks(context)
-        if (pkg != null) {
-            lastKnownPackage = pkg
-            lastUpdateTime = currentTime
-            return pkg
-        }
-        
-        if (!reflectionSetupFailed) {
-            val reflectionPkg = tryReflectActivityTaskManager()
-            if (reflectionPkg != null) {
-                lastKnownPackage = reflectionPkg
+        // 1) Shizuku privileged foreground task detection (works on any device without Usage Access)
+        if (ShizukuBridge.isConnected()) {
+            val shizukuPkg = ShizukuBridge.getForegroundPackage()
+            if (!shizukuPkg.isNullOrBlank()) {
+                lastKnownPackage = shizukuPkg
                 lastUpdateTime = currentTime
-                return reflectionPkg
+                return shizukuPkg
             }
         }
-        
-        // Return cached value if available, otherwise "Unknown"
+
+        // 2) UsageStatsManager fallback (works on any non-rooted device if Usage Access granted)
+        val usagePkg = tryGetFromUsageStats(context)
+        if (!usagePkg.isNullOrBlank()) {
+            lastKnownPackage = usagePkg
+            lastUpdateTime = currentTime
+            return usagePkg
+        }
+
+        // 3) Legacy ActivityManager fallback (works if built as system app)
+        val runningPkg = tryGetRunningTasks(context)
+        if (!runningPkg.isNullOrBlank()) {
+            lastKnownPackage = runningPkg
+            lastUpdateTime = currentTime
+            return runningPkg
+        }
+
         return lastKnownPackage
     }
 
+    private fun tryGetFromUsageStats(context: Context): String? {
+        try {
+            val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return null
+            val mode = appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName
+            )
+            if (mode != AppOpsManager.MODE_ALLOWED) return null
+
+            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
+            val endTime = System.currentTimeMillis()
+            val beginTime = endTime - 60_000L
+            val events = usm.queryEvents(beginTime, endTime)
+            val event = UsageEvents.Event()
+            var latestPkg: String? = null
+            var latestTime = 0L
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED && event.timeStamp > latestTime) {
+                    latestTime = event.timeStamp
+                    latestPkg = event.packageName
+                }
+            }
+            return latestPkg
+        } catch (e: Exception) {
+            Log.w(TAG, "UsageStatsManager query failed", e)
+            return null
+        }
+    }
+
+    @Suppress("DEPRECATION")
     private fun tryGetRunningTasks(context: Context): String? {
         try {
             if (context.checkSelfPermission("android.permission.GET_TASKS") == PackageManager.PERMISSION_GRANTED) {
                 val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
                 val tasks = am.getRunningTasks(1)
                 if (tasks.isNotEmpty()) {
-                    val top = tasks[0]
-                    top.topActivity?.let {
-                        return it.packageName
-                    }
-                }
-            } else {
-                Log.w(TAG, "GET_TASKS permission not granted to this system app?")
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "tryGetRunningTasks error: ", e)
-        }
-        return null
-    }
-
-    private fun tryReflectActivityTaskManager(): String? {
-        try {
-            if (reflectionSetupFailed) {
-                return null
-            }
-            
-            val atmClass = Class.forName("android.app.ActivityTaskManager")
-            val getServiceMethod = atmClass.getDeclaredMethod("getService")
-            getServiceMethod.isAccessible = true
-            val atmService = getServiceMethod.invoke(null)
-            val getTasksMethod = atmService.javaClass.getMethod("getTasks", Int::class.java)
-            
-            @Suppress("UNCHECKED_CAST")
-            val taskList = getTasksMethod.invoke(atmService, 1) as? List<*>
-            if (!taskList.isNullOrEmpty()) {
-                val firstTask = taskList[0]
-                val rtiClass = firstTask!!.javaClass
-                val getTopActivityMethod = rtiClass.getDeclaredMethod("getTopActivity")
-                val compName = getTopActivityMethod.invoke(firstTask)
-                if (compName != null) {
-                    val getPackageNameMethod = compName.javaClass.getMethod("getPackageName")
-                    val pkgName = getPackageNameMethod.invoke(compName) as String
-                    return pkgName
+                    tasks[0].topActivity?.let { return it.packageName }
                 }
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "tryReflectActivityTaskManager error: ", e)
-            reflectionSetupFailed = true // Disable reflection on error
+        } catch (_: Exception) {
         }
         return null
     }
