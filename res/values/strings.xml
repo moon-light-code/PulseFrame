@@ -32,6 +32,28 @@
     <string name="game_bar_user_guide">User Guide</string>
     <string name="game_bar_user_guide_url">https://github.com/kenway214/packages_apps_GameBar/blob/main/GAMEBAR_USER_GUIDE.md</string>
 
+    <!-- Shizuku & Permissions -->
+    <string name="shizuku_status_title">Shizuku Service</string>
+    <string name="shizuku_connected_shell">Connected (Shell UID 2000) — FPS, CPU, GPU &amp; app detection active</string>
+    <string name="shizuku_connected_root">Connected (Root UID 0) — Full telemetry active</string>
+    <string name="shizuku_connecting">Connecting to Shizuku telemetry service…</string>
+    <string name="shizuku_permission_required">Shizuku running — tap to grant permission</string>
+    <string name="shizuku_not_running">Shizuku installed but not started — tap to open Shizuku</string>
+    <string name="shizuku_not_installed">Shizuku not installed — tap to download Shizuku</string>
+    <string name="shizuku_granted_toast">Shizuku permission granted</string>
+    <string name="shizuku_denied_toast">Shizuku permission denied</string>
+    <string name="overlay_perm_title">Display Over Other Apps</string>
+    <string name="overlay_perm_granted">Granted</string>
+    <string name="overlay_perm_missing">Not granted — tap to enable overlay permission</string>
+    <string name="usage_perm_title">Usage Access (Optional Fallback)</string>
+    <string name="usage_perm_granted">Granted</string>
+    <string name="usage_perm_missing">Optional when Shizuku is connected — tap to configure</string>
+
+    <!-- Foreground notification -->
+    <string name="monitor_channel_name">GameBar Monitor</string>
+    <string name="monitor_notification_title">GameBar is running</string>
+    <string name="monitor_notification_text">Monitoring performance and foreground apps</string>
+
     <!-- ColorPicker -->
     <string name="gamebar_default_title">Select a Color</string>
     <string name="gamebar_presets">Presets</string>

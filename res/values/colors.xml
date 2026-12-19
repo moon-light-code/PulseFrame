@@ -5,9 +5,10 @@
 -->
 
 <resources>
-    <color name="ic_launcher_background">@android:color/system_accent1_600</color>
+    <color name="ic_launcher_background">#141B2D</color>
     <color name="ic_gamebar_launcher_background">#141B2D</color>
-    
+    <color name="disabled_text_color">#808080</color>
+
     <!-- Default colors for ColorPicker -->
     <color name="gamebar_default_title_color">#FFFFFFFF</color>
     <color name="gamebar_default_value_color">#FF4CAF50</color>

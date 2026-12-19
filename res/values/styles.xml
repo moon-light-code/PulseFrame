@@ -6,6 +6,10 @@
 
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
 
+  <style name="Theme.GameBar" parent="Theme.Material3.DayNight">
+    <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+  </style>
+
   <style name="gamebar_ColorPickerViewStyle">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">315dp</item>
