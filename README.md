@@ -12,7 +12,7 @@
 
 ## Getting Started
 
-1. Download **`PulseFrame-debug-apk`** or **`PulseFrame-release-apk`** from the **Actions** tab.
+1. Download **`PulseFrame-release.apk`** or **`PulseFrame-debug.apk`** from the [**Releases**](https://github.com/moon-light-code/PulseFrame/releases) page (or from **Actions** artifacts).
 2. Install the APK on your Android 10+ device (`minSdk 29`).
 3. Start **Shizuku** (via Wireless Debugging or Root).
 4. Open **PulseFrame**, tap **Shizuku Service** under **Shizuku & Permissions**, and grant permission.
