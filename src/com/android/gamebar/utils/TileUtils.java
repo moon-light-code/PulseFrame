@@ -10,6 +10,7 @@ import android.app.StatusBarManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.widget.Toast;
 
 import com.android.gamebar.R;
@@ -21,16 +22,18 @@ public class TileUtils {
         String label = context.getString(labelResId);
         Icon icon = Icon.createWithResource(context, iconResId);
 
-        StatusBarManager sbm = (StatusBarManager) context.getSystemService(Context.STATUS_BAR_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            StatusBarManager sbm = (StatusBarManager) context.getSystemService(Context.STATUS_BAR_SERVICE);
 
-        if (sbm != null) {
-            sbm.requestAddTileService(
-                    componentName,
-                    label,
-                    icon,
-                    context.getMainExecutor(),
-                    result -> handleResult(context, result)
-            );
+            if (sbm != null) {
+                sbm.requestAddTileService(
+                        componentName,
+                        label,
+                        icon,
+                        context.getMainExecutor(),
+                        result -> handleResult(context, result)
+                );
+            }
         }
     }
 
