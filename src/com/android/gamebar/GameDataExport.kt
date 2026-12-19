@@ -177,7 +177,7 @@ class GameDataExport private constructor() {
                 return
             }
             val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val outFile = File(GameBarLogStorage.getLogDir(), "GameBar_log_$timeStamp.csv")
+            val outFile = File(GameBarLogStorage.getLogDir(), "PulseFrame_log_$timeStamp.csv")
 
             var bw: BufferedWriter? = null
             try {

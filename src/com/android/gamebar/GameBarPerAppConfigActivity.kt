@@ -15,7 +15,7 @@ class GameBarPerAppConfigActivity : CollapsingToolbarBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game_bar_app_selector)
-        title = "Configure Per-App GameBar"
+        title = "Configure Per-App Overlay"
         
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()

@@ -141,6 +141,7 @@ class ShizukuTelemetryService : IShizukuTelemetryService.Stub {
             .map { it.trim() }
             .filter {
                 it.contains(pkg) &&
+                    !it.contains("com.pulseframe.overlay") &&
                     !it.contains("com.android.gamebar") &&
                     !it.contains("SnapshotStartingWindow") &&
                     !it.contains("Splash Screen")
@@ -215,7 +216,7 @@ class ShizukuTelemetryService : IShizukuTelemetryService.Stub {
 
         fun flushLayer() {
             val layer = currentLayer
-            if (layer != null && currentFps >= 0f && currentFrames > 0L && !layer.contains("com.android.gamebar")) {
+            if (layer != null && currentFps >= 0f && currentFrames > 0L && !layer.contains("com.pulseframe.overlay") && !layer.contains("com.android.gamebar")) {
                 if (!targetPkg.isNullOrBlank() && layer.contains(targetPkg)) {
                     if (currentFrames > bestMatchingFrames) {
                         bestMatchingFrames = currentFrames

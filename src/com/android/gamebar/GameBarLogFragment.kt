@@ -293,7 +293,7 @@ class GameBarLogFragment : Fragment(), GameDataExport.CaptureStateListener, PerA
         
         val externalStorageDir = GameBarLogStorage.getLogDir(requireContext())
         val files = externalStorageDir.listFiles { file ->
-            file.name.startsWith("GameBar_log_") && file.name.endsWith(".csv")
+            file.name.startsWith("PulseFrame_log_") && file.name.endsWith(".csv")
         }
 
         files?.let { fileArray ->
@@ -397,8 +397,8 @@ class GameBarLogFragment : Fragment(), GameDataExport.CaptureStateListener, PerA
             
             intent.type = "text/csv"
             intent.putExtra(Intent.EXTRA_STREAM, uri)
-            intent.putExtra(Intent.EXTRA_SUBJECT, "GameBar Performance Log")
-            intent.putExtra(Intent.EXTRA_TEXT, "GameBar performance log file: ${logFile.name}")
+            intent.putExtra(Intent.EXTRA_SUBJECT, "PulseFrame Performance Log")
+            intent.putExtra(Intent.EXTRA_TEXT, "PulseFrame performance log file: ${logFile.name}")
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             
             val chooser = Intent.createChooser(intent, "Share log file")

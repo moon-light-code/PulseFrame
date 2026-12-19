@@ -131,8 +131,8 @@ class PerAppLogManager private constructor() {
         val isGameBarShowing = GameBar.isShowing()
         
         if (!isGameBarShowing) {
-            // GameBar overlay is OFF - cannot collect data
-            Log.w(TAG, "Cannot start logging for $packageName - GameBar overlay is OFF")
+            // PulseFrame overlay is OFF - cannot collect data
+            Log.w(TAG, "Cannot start logging for $packageName - PulseFrame overlay is OFF")
             handler.post {
                 try {
                     val context: Context? = GameBarApplication.appContext
@@ -142,11 +142,11 @@ class PerAppLogManager private constructor() {
                             val appInfo = pm.getApplicationInfo(packageName, 0)
                             val appName = pm.getApplicationLabel(appInfo).toString()
                             android.widget.Toast.makeText(it, 
-                                "$appName: GameBar logging enabled but GameBar overlay is OFF. Turn ON GameBar to collect logs.", 
+                                "$appName: PulseFrame logging enabled but PulseFrame overlay is OFF. Turn ON PulseFrame to collect logs.", 
                                 android.widget.Toast.LENGTH_LONG).show()
                         } catch (e: Exception) {
                             android.widget.Toast.makeText(it, 
-                                "GameBar logging enabled but GameBar overlay is OFF. Turn ON GameBar to collect logs.", 
+                                "PulseFrame logging enabled but PulseFrame overlay is OFF. Turn ON PulseFrame to collect logs.", 
                                 android.widget.Toast.LENGTH_LONG).show()
                         }
                     }
@@ -173,9 +173,9 @@ class PerAppLogManager private constructor() {
                     try {
                         val appInfo = pm.getApplicationInfo(packageName, 0)
                         val appName = pm.getApplicationLabel(appInfo).toString()
-                        android.widget.Toast.makeText(it, "$appName GameBar log started", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(it, "$appName PulseFrame log started", android.widget.Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        android.widget.Toast.makeText(it, "$packageName GameBar log started", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(it, "$packageName PulseFrame log started", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
@@ -200,9 +200,9 @@ class PerAppLogManager private constructor() {
                         try {
                             val appInfo = pm.getApplicationInfo(packageName, 0)
                             val appName = pm.getApplicationLabel(appInfo).toString()
-                            android.widget.Toast.makeText(it, "$appName GameBar log ended", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(it, "$appName PulseFrame log ended", android.widget.Toast.LENGTH_SHORT).show()
                         } catch (e: Exception) {
-                            android.widget.Toast.makeText(it, "$packageName GameBar log ended", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(it, "$packageName PulseFrame log ended", android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
                 } catch (e: Exception) {
@@ -270,7 +270,7 @@ class PerAppLogManager private constructor() {
         if (logData.size <= 1) return
 
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-        val fileName = "${packageName}_GameBar_log_$timeStamp.csv"
+        val fileName = "${packageName}_PulseFrame_log_$timeStamp.csv"
         val outFile = File(GameBarLogStorage.getLogDir(), fileName)
 
         var bw: BufferedWriter? = null
@@ -298,7 +298,7 @@ class PerAppLogManager private constructor() {
     fun getPerAppLogFiles(packageName: String): List<File> {
         val externalStorageDir = GameBarLogStorage.getLogDir()
         val files = externalStorageDir.listFiles { file ->
-            file.name.startsWith("${packageName}_GameBar_log_") && file.name.endsWith(".csv")
+            file.name.startsWith("${packageName}_PulseFrame_log_") && file.name.endsWith(".csv")
         }
         return files?.sortedByDescending { it.lastModified() } ?: emptyList()
     }
@@ -306,15 +306,15 @@ class PerAppLogManager private constructor() {
     fun getAllPerAppLogFiles(): Map<String, List<File>> {
         val externalStorageDir = GameBarLogStorage.getLogDir()
         val files = externalStorageDir.listFiles { file ->
-            file.name.contains("_GameBar_log_") && 
+            file.name.contains("_PulseFrame_log_") && 
             file.name.endsWith(".csv") && 
-            !file.name.startsWith("GameBar_log_") // Exclude global logs
+            !file.name.startsWith("PulseFrame_log_") // Exclude global logs
         } ?: emptyArray()
 
         return files.groupBy { file ->
-            // Extract package name from filename: packageName_GameBar_log_timestamp.csv
+            // Extract package name from filename: packageName_PulseFrame_log_timestamp.csv
             val fileName = file.name
-            val endIndex = fileName.indexOf("_GameBar_log_")
+            val endIndex = fileName.indexOf("_PulseFrame_log_")
             if (endIndex > 0) fileName.substring(0, endIndex) else "unknown"
         }.mapValues { (_, fileList) ->
             fileList.sortedByDescending { it.lastModified() }
@@ -342,7 +342,7 @@ class PerAppLogManager private constructor() {
                     val context: Context? = GameBarApplication.appContext
                     context?.let {
                         android.widget.Toast.makeText(it, 
-                            "Cannot start logging - GameBar overlay is OFF", 
+                            "Cannot start logging - PulseFrame overlay is OFF", 
                             android.widget.Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {

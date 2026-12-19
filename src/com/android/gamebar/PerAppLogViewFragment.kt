@@ -386,7 +386,7 @@ class PerAppLogViewFragment : Fragment() {
                     
                     // Save to external storage
                     val timeStamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
-                    val fileName = "GameBar_Stats_${appName}_$timeStamp.png"
+                    val fileName = "PulseFrame_Stats_${appName}_$timeStamp.png"
                     val file = File(GameBarLogStorage.getLogDir(requireContext()), fileName)
                     
                     val fos = java.io.FileOutputStream(file)
@@ -416,7 +416,7 @@ class PerAppLogViewFragment : Fragment() {
                     
                     // Save to cache directory
                     val timeStamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
-                    val fileName = "GameBar_Stats_${appName}_$timeStamp.png"
+                    val fileName = "PulseFrame_Stats_${appName}_$timeStamp.png"
                     val file = File(requireContext().cacheDir, fileName)
                     
                     val fos = java.io.FileOutputStream(file)
@@ -436,9 +436,9 @@ class PerAppLogViewFragment : Fragment() {
                     val intent = Intent(Intent.ACTION_SEND)
                     intent.type = "image/png"
                     intent.putExtra(Intent.EXTRA_STREAM, uri)
-                    intent.putExtra(Intent.EXTRA_SUBJECT, "GameBar Performance Stats - $appName")
+                    intent.putExtra(Intent.EXTRA_SUBJECT, "PulseFrame Performance Stats - $appName")
                     intent.putExtra(Intent.EXTRA_TEXT, buildString {
-                        appendLine("🎮 GameBar Performance Stats")
+                        appendLine("🎮 PulseFrame Performance Stats")
                         appendLine("")
                         appendLine("📱 App: $appName")
                         appendLine("📅 Session: ${analytics.sessionDate}")
@@ -514,8 +514,8 @@ class PerAppLogViewFragment : Fragment() {
             
             intent.type = "text/csv"
             intent.putExtra(Intent.EXTRA_STREAM, uri)
-            intent.putExtra(Intent.EXTRA_SUBJECT, "GameBar Performance Log for $appName")
-            intent.putExtra(Intent.EXTRA_TEXT, "GameBar performance log file for $appName: ${logFile.name}")
+            intent.putExtra(Intent.EXTRA_SUBJECT, "PulseFrame Performance Log for $appName")
+            intent.putExtra(Intent.EXTRA_TEXT, "PulseFrame performance log file for $appName: ${logFile.name}")
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             
             val chooser = Intent.createChooser(intent, "Share log file")

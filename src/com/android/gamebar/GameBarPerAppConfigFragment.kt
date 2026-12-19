@@ -76,7 +76,7 @@ class GameBarPerAppConfigFragment : SettingsBasePreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
         category = PreferenceCategory(requireContext()).apply {
-            title = "Configure Per-App GameBar"
+            title = "Configure Per-App Overlay"
         }
         preferenceScreen.addPreference(category!!)
         pm = requireContext().packageManager

@@ -21,7 +21,7 @@ class GameBarLogActivity : CollapsingToolbarBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_gamebar_log)
-        title = "GameBar Log Monitor"
+        title = "PulseFrame Log Monitor"
         
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
