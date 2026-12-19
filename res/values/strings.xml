@@ -6,8 +6,8 @@
 
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
-    <!-- GameBar -->
-    <string name="app_title">GameBar</string>
+    <!-- PulseFrame -->
+    <string name="app_title">PulseFrame</string>
     <string name="tile_add">Add tile</string>
     <string name="tile_added">Tile added</string>
     <string name="tile_not_added">Tile not added</string>
@@ -21,16 +21,16 @@
     <string name="custom_seekbar_default_value_to_set">Default value: <xliff:g id="v">%s</xliff:g>\nLong tap to set</string>
     <string name="custom_seekbar_default_value_is_set">Default value is set</string>
 
-    <!-- GameBar Overlay -->
-    <string name="game_bar_title">GameBar</string>
-    <string name="game_bar_summary">Enable the system overlay (FPS, Temp, etc.)</string>
+    <!-- PulseFrame Overlay -->
+    <string name="game_bar_title">PulseFrame</string>
+    <string name="game_bar_summary">Enable the performance overlay (FPS, CPU, GPU, Temp)</string>
     <string name="overlay_permission_required">Overlay permission is required</string>
     <string name="overlay_permission_granted">Overlay permission granted</string>
     <string name="overlay_permission_denied">Overlay permission denied</string>
-    <string name="game_bar_tile_label">GameBar</string>
-    <string name="game_bar_tile_description">Toggle the game overlay</string>
-    <string name="game_bar_user_guide">User Guide</string>
-    <string name="game_bar_user_guide_url">https://github.com/kenway214/packages_apps_GameBar/blob/main/GAMEBAR_USER_GUIDE.md</string>
+    <string name="game_bar_tile_label">PulseFrame</string>
+    <string name="game_bar_tile_description">Toggle the PulseFrame overlay</string>
+    <string name="game_bar_user_guide">Project Page</string>
+    <string name="game_bar_user_guide_url">https://github.com/moon-light-code/PulseFrame</string>
 
     <!-- Shizuku & Permissions -->
     <string name="shizuku_status_title">Shizuku Service</string>
@@ -50,8 +50,8 @@
     <string name="usage_perm_missing">Optional when Shizuku is connected — tap to configure</string>
 
     <!-- Foreground notification -->
-    <string name="monitor_channel_name">GameBar Monitor</string>
-    <string name="monitor_notification_title">GameBar is running</string>
+    <string name="monitor_channel_name">PulseFrame Monitor</string>
+    <string name="monitor_notification_title">PulseFrame is running</string>
     <string name="monitor_notification_text">Monitoring performance and foreground apps</string>
 
     <!-- ColorPicker -->
