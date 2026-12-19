@@ -13,6 +13,27 @@
         android:title="Enable GameBar Overlay"
         android:defaultValue="false" />
 
+    <PreferenceCategory
+        android:key="category_permissions"
+        android:title="Shizuku &amp; Permissions">
+
+        <Preference
+            android:key="shizuku_status"
+            android:title="@string/shizuku_status_title"
+            android:summary="@string/shizuku_not_running" />
+
+        <Preference
+            android:key="overlay_permission_status"
+            android:title="@string/overlay_perm_title"
+            android:summary="@string/overlay_perm_missing" />
+
+        <Preference
+            android:key="usage_permission_status"
+            android:title="@string/usage_perm_title"
+            android:summary="@string/usage_perm_missing" />
+
+    </PreferenceCategory>
+
     <com.android.gamebar.ExpandablePreferenceCategory
         android:key="category_overlay_features"
         android:title="Overlay Features"
