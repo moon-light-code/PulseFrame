@@ -7,12 +7,12 @@ package com.android.gamebar;
 interface IShizukuTelemetryService {
     void destroy() = 16777114;
 
-    int getUid();
-    String getForegroundPackage();
-    int getFocusedTaskId();
-    float getSurfaceFlingerFps(String targetPackage);
-    String readTextFile(String path);
-    String[] listDirectory(String path);
-    float getCpuUsagePercent();
-    String readThermalServiceTemp(int thermalType);
+    int getUid() = 1;
+    String getForegroundPackage() = 2;
+    int getFocusedTaskId() = 3;
+    float getSurfaceFlingerFps(String targetPackage) = 4;
+    String readTextFile(String path) = 5;
+    String[] listDirectory(String path) = 6;
+    float getCpuUsagePercent() = 7;
+    String readThermalServiceTemp(int thermalType) = 8;
 }
